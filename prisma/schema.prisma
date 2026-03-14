@@ -1,0 +1,121 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  role         String   @default("admin")
+  createdAt    DateTime @default(now())
+  lastLoginAt  DateTime?
+}
+
+model Post {
+  id          String     @id @default(cuid())
+  slug        String     @unique
+  title       String
+  excerpt     String
+  contentMd   String
+  coverUrl    String?
+  categoryId  String?
+  status      PostStatus @default(DRAFT)
+  publishedAt DateTime?
+  updatedAt   DateTime   @updatedAt
+  createdAt   DateTime   @default(now())
+  viewCount   Int        @default(0)
+  likeCount   Int        @default(0)
+  category    Category?  @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  tags        PostTag[]
+  comments    Comment[]
+}
+
+model Category {
+  id    String @id @default(cuid())
+  name  String
+  slug  String @unique
+  posts Post[]
+}
+
+model Tag {
+  id    String    @id @default(cuid())
+  name  String
+  slug  String    @unique
+  posts PostTag[]
+}
+
+model PostTag {
+  postId String
+  tagId  String
+  post   Post   @relation(fields: [postId], references: [id], onDelete: Cascade)
+  tag    Tag    @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([postId, tagId])
+}
+
+model Album {
+  id          String   @id @default(cuid())
+  title       String
+  description String
+  coverUrl    String?
+  date        DateTime?
+  status      String   @default("published")
+  createdAt   DateTime @default(now())
+  photos      Photo[]
+}
+
+model Photo {
+  id        String   @id @default(cuid())
+  albumId   String
+  url       String
+  width     Int?
+  height    Int?
+  createdAt DateTime @default(now())
+  album     Album    @relation(fields: [albumId], references: [id], onDelete: Cascade)
+}
+
+model Comment {
+  id          String        @id @default(cuid())
+  postId      String
+  authorName  String
+  authorEmail String?
+  content     String
+  status      CommentStatus @default(PENDING)
+  ipHash      String?
+  createdAt   DateTime      @default(now())
+  post        Post          @relation(fields: [postId], references: [id], onDelete: Cascade)
+}
+
+model Message {
+  id         String   @id @default(cuid())
+  senderName String
+  email      String?
+  content    String
+  isRead     Boolean  @default(false)
+  createdAt  DateTime @default(now())
+}
+
+model PageView {
+  id        String   @id @default(cuid())
+  path      String
+  referrer  String?
+  ua        String?
+  ipHash    String?
+  createdAt DateTime @default(now())
+}
+
+enum PostStatus {
+  DRAFT
+  PUBLISHED
+}
+
+enum CommentStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
